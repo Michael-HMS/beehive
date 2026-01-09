@@ -48,7 +48,8 @@ dist/
 .history/*
 
 # Miscellaneous
-/.angular/cache
+.angular/cache
+**/.angular/cache
 .sass-cache/
 /connect.lock
 /coverage
