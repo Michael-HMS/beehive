@@ -1,12 +1,14 @@
 <div class="container">
-<div class="hero">
+  <div #threeHost class="three-host" aria-hidden="true"></div>
+
+<div class="hero" #heroSection>
   <div class="hero-content">
 <h1> Catching Hackers <br> Before They <br> Catch You</h1>
 
 </div>
 </div>
 
-<div class = "team">
+<div class = "team" #teamSection>
 <h2>Our Team</h2>
 <div class="card overflow-x-auto">
   <p-organization-chart [value]="data" [collapsible]="true">
@@ -32,7 +34,7 @@
 <h2>Our Services</h2>
 
 
-<div class="services">
+<div class="services" #servicesSection>
 
 <div class="mb-4 p-8 flex items-center justify-center" *ngFor="let service of services">
     <p-card [style]="{ width: '25rem', overflow: 'hidden' }">

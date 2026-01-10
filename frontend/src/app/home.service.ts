@@ -9,7 +9,7 @@ export class HomeService {
    constructor(private http: HttpClient) { }
 
    getHome() : Observable<any> {
-return this.http.get('http://localhost:3000/api/home');
+return this.http.get('/api/home');
 
    }
 

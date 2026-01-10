@@ -9,7 +9,7 @@ export class SecurityService {
   constructor(private http: HttpClient) { }
   getSecurity(): Observable <any>{
 
-return this.http.get('http://localhost:3000/api/security');
+return this.http.get('/api/security');
 }
 
 }

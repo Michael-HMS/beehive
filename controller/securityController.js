@@ -32,11 +32,13 @@ const getLogs = async (req, res) => {
 module.exports = { getLogs };
 */
 
-//code version that runs with data coming from csv file temporarily
+// Code version that runs with data coming from CSV files temporarily,
+// but also supports fetching from URLs when env vars are set to http(s) endpoints.
 
 const fs = require('fs');
 const path = require('path');
 const csv = require('csv-parser');
+const axios = require('axios');
 
 const readCSV = (filePath) => {
   return new Promise((resolve, reject) => {
@@ -50,29 +52,49 @@ const readCSV = (filePath) => {
   });
 };
 
+const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\//i.test(value);
+
+const resolveDataPath = (maybePath, fallbackAbsolutePath) => {
+  if (typeof maybePath !== 'string' || maybePath.trim() === '') {
+    return fallbackAbsolutePath;
+  }
+
+  if (path.isAbsolute(maybePath)) {
+    return maybePath;
+  }
+
+  const projectRoot = path.resolve(__dirname, '..');
+  return path.resolve(projectRoot, maybePath);
+};
+
 const getLogs = async (req, res) => {
   try {
+    const projectRoot = path.resolve(__dirname, '..');
+    const defaultSessionsCsv = path.resolve(projectRoot, 'data', 'Cowrie_Json_Sessions.csv');
+    const defaultAbuseCsv = path.resolve(projectRoot, 'data', 'OSINT_Report.csv');
 
-    const sessionsPath = path.resolve(process.env.SESSIONS_API_URL);
-    const abusePath = path.resolve(process.env.ABUSE_API_URL);
+    const sessionsSource = process.env.SESSIONS_API_URL;
+    const abuseSource = process.env.ABUSE_API_URL;
 
     const [sessionsData, abuseData] = await Promise.all([
-      readCSV(sessionsPath),
-      readCSV(abusePath)
+      isHttpUrl(sessionsSource)
+        ? axios.get(sessionsSource).then((r) => (Array.isArray(r.data) ? r.data : []))
+        : readCSV(resolveDataPath(sessionsSource, defaultSessionsCsv)),
+      isHttpUrl(abuseSource)
+        ? axios.get(abuseSource).then((r) => (Array.isArray(r.data) ? r.data : []))
+        : readCSV(resolveDataPath(abuseSource, defaultAbuseCsv))
     ]);
 
-    console.log('Abuse country column:', abuseData.map(log => log.abuse_country));///////////////////////////
 
 
-
-    // Normalize sessions CSV
+    // Normalize sessions
     const sessionLogs = sessionsData.map(log => ({
       time: log.timestamp,
       ipAddress: log.src_ip,
       sessionID: log.session
     }));
 
-    // Normalize abuse CSV
+    // Normalize abuse
     const abuseLogs = abuseData.map(log => ({
       abuse_country: log.abuse_country,
       abuse_score: Number(log.abuse_score)
@@ -82,7 +104,7 @@ const getLogs = async (req, res) => {
     res.json({ sessionLogs, abuseLogs });
   } catch (err) {
     console.error('CSV read error:', err);
-    res.status(500).json({ error: 'Internal Server Error' });
+    res.status(500).json({ error: err?.message || 'Internal Server Error' });
   }
 };
 

@@ -1,5 +1,10 @@
 /* You can add global styles to this file, and also import other style files */
 
+/* Hardcoded global theme: Neon teal / deep space */
+:root {
+  color-scheme: dark;
+}
+
 /* Global CSS Reset to remove all white borders */
 * {
   margin: 0;
@@ -17,4 +22,103 @@ html, body {
   outline: none !important;
   overflow-x: hidden;
 }
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+
+  color: rgba(234, 251, 255, 0.96);
+  background-color: #02070d;
+  background-image:
+    radial-gradient(900px 600px at 18% 18%, rgba(35, 245, 255, 0.16), transparent 60%),
+    radial-gradient(700px 520px at 76% 20%, rgba(138, 92, 255, 0.10), transparent 62%),
+    radial-gradient(760px 560px at 55% 92%, rgba(0, 255, 200, 0.10), transparent 58%),
+    linear-gradient(180deg, #01060b 0%, #02070d 35%, #02070d 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(35, 245, 255, 0.04) 0px,
+      rgba(35, 245, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 48px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(35, 245, 255, 0.03) 0px,
+      rgba(35, 245, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 48px
+    );
+  background-attachment: fixed;
+}
+
+a {
+  color: rgba(35, 245, 255, 0.92);
+  text-decoration-color: rgba(35, 245, 255, 0.38);
+}
+
+a:hover {
+  color: rgba(35, 245, 255, 1);
+  text-decoration-color: rgba(35, 245, 255, 0.72);
+}
+
+/* PrimeNG: hardcoded dark surfaces + neon focus/glow */
+::ng-deep .p-card {
+  border-radius: 18px;
+  border: 1px solid rgba(180, 230, 242, 0.14);
+  background: linear-gradient(180deg, rgba(9, 16, 26, 0.78), rgba(12, 20, 30, 0.72));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.30);
+  backdrop-filter: blur(10px);
+}
+
+::ng-deep .p-card:hover {
+  border-color: rgba(35, 245, 255, 0.38);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.40),
+    0 0 0 1px rgba(35, 245, 255, 0.10);
+}
+
+::ng-deep .p-button {
+  border-radius: 10px;
+}
+
+::ng-deep .p-inputtext,
+::ng-deep .p-dropdown,
+::ng-deep .p-multiselect {
+  border-radius: 12px;
+  border-color: rgba(180, 230, 242, 0.18);
+  background: rgba(8, 14, 22, 0.70);
+  color: rgba(234, 251, 255, 0.96);
+}
+
+::ng-deep .p-inputtext:focus,
+::ng-deep .p-dropdown.p-focus,
+::ng-deep .p-multiselect.p-focus,
+*:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(35, 245, 255, 0.18);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  * {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* Scrollbar polish (desktop) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(180, 230, 242, 0.28) transparent;
+}
+
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(180, 230, 242, 0.22);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(180, 230, 242, 0.34); }
 
