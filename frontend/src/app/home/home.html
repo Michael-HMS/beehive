@@ -3,23 +3,24 @@
 
 <div class="hero" #heroSection>
   <div class="hero-content">
-<h1> Catching Hackers <br> Before They <br> Catch You</h1>
+<h1 class="hero-title">
+  <span class="typewriter">{{ headlineText }}</span><span class="cursor" aria-hidden="true">|</span>
+</h1>
 
 </div>
 </div>
 
 <div class = "team" #teamSection>
 <h2>Our Team</h2>
-<div class="card overflow-x-auto">
-  <p-organization-chart [value]="data" [collapsible]="true">
-    <ng-template let-node pTemplate="person">
-      <div class="my-node-box">
-        <img [src]="node.data.image" class="avatar" />
-        <div class="node-name">{{ node.data.name }}</div>
-        <div class="node-title">{{ node.data.title }}</div>
-      </div>
-    </ng-template>
-  </p-organization-chart>
+
+<div class="team-grid">
+  <p-card class="team-card" *ngFor="let member of teamMembers">
+    <div class="team-card-inner">
+      <img class="team-avatar" [src]="member.imageUrl" [alt]="member.name" loading="lazy" />
+      <div class="team-name">{{ member.name }}</div>
+      <div class="team-title">{{ member.title }}</div>
+    </div>
+  </p-card>
 </div>
 
 </div>
@@ -36,8 +37,8 @@
 
 <div class="services" #servicesSection>
 
-<div class="mb-4 p-8 flex items-center justify-center" *ngFor="let service of services">
-    <p-card [style]="{ width: '25rem', overflow: 'hidden' }">
+<div class="mb-4 p-4 md:p-8 flex items-center justify-center" *ngFor="let service of services">
+  <p-card>
         <ng-template #header>
             <img alt="Card" class="w-full" src="../../assets/images/secure.jpg"/>
         </ng-template>

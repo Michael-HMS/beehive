@@ -1,13 +1,10 @@
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HomeService } from '../home.service';
-import { OrganizationChartModule } from 'primeng/organizationchart';
-import { TreeNode } from 'primeng/api';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { Router } from '@angular/router';
 import { inject } from '@angular/core';
-import { filter, Subscription } from 'rxjs';
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -15,7 +12,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 @Component({
   selector: 'app-home',
   standalone: true,                         // ✅ standalone component
-  imports: [CommonModule, OrganizationChartModule, ButtonModule, CardModule],
+    imports: [CommonModule, ButtonModule, CardModule],
   templateUrl: './home.html',
  styleUrls: ['./home.scss'] 
 })
@@ -23,19 +20,44 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   services: any[] = [];
   router = inject(Router);
 
-    private routerSub?: Subscription;
+    teamMembers = [
+        {
+            name: 'Ahmed Mostafa',
+            title: 'executive',
+            imageUrl: 'assets/images/team/ahmedpic.jpeg',
+        },
+        {
+            name: 'Michael',
+            title: 'executive',
+            imageUrl: 'assets/images/team/michealpic.jpeg',
+        },
+        {
+            name: 'Mohamed Essam',
+            title: 'executive',
+            imageUrl: 'assets/images/team/mohamedpic.jpeg',
+        },
+        {
+            name: 'Habiba',
+            title: 'executive',
+            imageUrl: 'assets/images/team/habibapic.jpeg',
+        },
+    ];
+
+    headlineText = '';
+    private readonly headlinePhrases: string[] = [
+        'Catching Hackers Before They Catch You',
+        'Real-time Threat Visibility',
+        'From Logs to Intelligence',
+        'Detect • Correlate • Respond',
+        'Defending Your Digital Hive',
+    ];
+    private typePhraseIndex = 0;
+    private typeCharIndex = 0;
+    private typeDeleting = false;
+    private typeTimerId: number | null = null;
 
     @ViewChild('threeHost', { static: true })
     private threeHost!: ElementRef<HTMLDivElement>;
-
-    @ViewChild('heroSection', { static: true })
-    private heroSection!: ElementRef<HTMLElement>;
-
-    @ViewChild('teamSection', { static: true })
-    private teamSection!: ElementRef<HTMLElement>;
-
-    @ViewChild('servicesSection', { static: true })
-    private servicesSection!: ElementRef<HTMLElement>;
 
     private renderer?: THREE.WebGLRenderer;
     private scene?: THREE.Scene;
@@ -44,13 +66,18 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
 
     private rafId: number | null = null;
     private onResizeRef?: () => void;
-    private onScrollRef?: () => void;
 
     private screenX = 0;
     private screenY = 0;
     private desiredScreenX = 0;
     private desiredScreenY = 0;
-    private currentAnchor: 'hero' | 'team' | 'services' = 'hero';
+
+    private setHatTargetForViewport(width: number, height: number): void {
+        // Center horizontally. Push slightly lower on small screens so it doesn't sit on the headline.
+        const yRatio = width < 700 ? 0.68 : 0.58;
+        this.desiredScreenX = width * 0.5;
+        this.desiredScreenY = height * yRatio;
+    }
 
     constructor(private homeService: HomeService, private ngZone: NgZone) {}
 
@@ -58,58 +85,87 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
     this.homeService.getHome().subscribe({
       next: (data) => {
         this.services = data.services || [];
-
-                // Services render affects layout; re-evaluate targets next frame.
-                if (typeof window !== 'undefined') {
-                    window.requestAnimationFrame(() => this.updateDesiredAnchor());
-                }
       },
       error: (err) => console.error(err),
     });
 
-        // If Angular ever reuses the component instance, ensure the renderer resumes on return.
-        this.routerSub = this.router.events
-            .pipe(filter((e): e is any => (e as any)?.constructor?.name === 'NavigationEnd'))
-            .subscribe((e: any) => {
-                const url = String(e.urlAfterRedirects ?? e.url ?? '');
-                if (url.startsWith('/home')) {
-                    this.ngZone.runOutsideAngular(() => {
-                        this.ensureThreeRunning();
-                        this.updateDesiredAnchor();
-                    });
-                } else {
-                    this.stopThreeLoop();
-                }
-            });
+    this.startTypewriter();
   }
     ngAfterViewInit(): void {
         if (typeof window === 'undefined') return;
 
         this.ngZone.runOutsideAngular(() => {
             this.ensureThreeRunning();
-            this.updateDesiredAnchor();
             this.tick();
 
             this.onResizeRef = () => this.handleResize();
-            this.onScrollRef = () => this.updateDesiredAnchor();
 
             window.addEventListener('resize', this.onResizeRef, { passive: true });
-            window.addEventListener('scroll', this.onScrollRef, { passive: true });
         });
     }
 
     ngOnDestroy(): void {
-        this.routerSub?.unsubscribe();
-        this.routerSub = undefined;
+        if (this.typeTimerId != null && typeof window !== 'undefined') {
+            window.clearTimeout(this.typeTimerId);
+            this.typeTimerId = null;
+        }
 
         this.stopThreeLoop();
 
         if (typeof window !== 'undefined') {
             if (this.onResizeRef) window.removeEventListener('resize', this.onResizeRef);
-            if (this.onScrollRef) window.removeEventListener('scroll', this.onScrollRef);
         }
 
         this.destroyThree();
+    }
+
+    private startTypewriter(): void {
+        if (typeof window === 'undefined') return;
+        if (this.typeTimerId != null) {
+            window.clearTimeout(this.typeTimerId);
+            this.typeTimerId = null;
+        }
+
+        this.typePhraseIndex = 0;
+        this.typeCharIndex = 0;
+        this.typeDeleting = false;
+        this.headlineText = '';
+
+        this.stepTypewriter();
+    }
+
+    private stepTypewriter(): void {
+        const phrase = this.headlinePhrases[this.typePhraseIndex] ?? '';
+        const typingSpeed = 55;
+        const deletingSpeed = 35;
+        const pauseAfterTyped = 900;
+        const pauseAfterDeleted = 320;
+
+        if (!this.typeDeleting) {
+            this.typeCharIndex = Math.min(phrase.length, this.typeCharIndex + 1);
+            this.headlineText = phrase.slice(0, this.typeCharIndex);
+
+            if (this.typeCharIndex >= phrase.length) {
+                this.typeDeleting = true;
+                this.typeTimerId = window.setTimeout(() => this.stepTypewriter(), pauseAfterTyped);
+                return;
+            }
+
+            this.typeTimerId = window.setTimeout(() => this.stepTypewriter(), typingSpeed);
+            return;
+        }
+
+        this.typeCharIndex = Math.max(0, this.typeCharIndex - 1);
+        this.headlineText = phrase.slice(0, this.typeCharIndex);
+
+        if (this.typeCharIndex <= 0) {
+            this.typeDeleting = false;
+            this.typePhraseIndex = (this.typePhraseIndex + 1) % this.headlinePhrases.length;
+            this.typeTimerId = window.setTimeout(() => this.stepTypewriter(), pauseAfterDeleted);
+            return;
+        }
+
+        this.typeTimerId = window.setTimeout(() => this.stepTypewriter(), deletingSpeed);
     }
 
 goToSecurity(){
@@ -249,10 +305,10 @@ goToSecurity(){
         this.scene = scene;
         this.renderer = renderer;
 
-        // Start from hero-ish position
-        const start = this.getHeroTarget();
-        this.screenX = this.desiredScreenX = start.x;
-        this.screenY = this.desiredScreenY = start.y;
+        // Centered on-screen position
+        this.setHatTargetForViewport(width, height);
+        this.screenX = this.desiredScreenX;
+        this.screenY = this.desiredScreenY;
     }
 
     private handleResize(): void {
@@ -263,87 +319,9 @@ goToSecurity(){
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    }
 
-    private updateDesiredAnchor(): void {
-        if (typeof window === 'undefined') return;
-        const scrollY = window.scrollY || 0;
-        const vh = window.innerHeight || 1;
-        const vw = window.innerWidth || 1;
-
-        const teamAbsTop = this.getAbsTop(this.teamSection?.nativeElement);
-        const servicesAbsTop = this.getAbsTop(this.servicesSection?.nativeElement);
-
-        const teamTrigger = Math.max(0, teamAbsTop - vh * 0.55);
-        const servicesTrigger = Math.max(0, servicesAbsTop - vh * 0.55);
-
-        // Fixed viewport targets: hero (center) → team (left) → services (right)
-        const heroPt = this.getHeroTarget();
-        const teamPt = { x: vw * 0.16, y: vh * 0.45 };
-        const servicesPt = { x: vw * 0.84, y: vh * 0.45 };
-
-        const ease = (t: number) => t * t * (3 - 2 * t);
-        const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
-        const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-        // Phase A: Hero → Team (scroll from 0 to teamTrigger)
-        if (scrollY < teamTrigger) {
-            this.currentAnchor = 'hero';
-            const t = clamp01(scrollY / Math.max(1, teamTrigger));
-            const k = ease(t);
-            this.desiredScreenX = lerp(heroPt.x, teamPt.x, k);
-            this.desiredScreenY = lerp(heroPt.y, teamPt.y, k);
-            return;
-        }
-
-        // Phase B: Hold at Team(left) while in Team section
-        if (scrollY < servicesTrigger) {
-            this.currentAnchor = 'team';
-            this.desiredScreenX = teamPt.x;
-            this.desiredScreenY = teamPt.y;
-            console.log('TEAM PHASE: scrollY=', scrollY, 'teamTrigger=', teamTrigger, 'servicesTrigger=', servicesTrigger, 'desiredX=', this.desiredScreenX);
-            return;
-        }
-
-        // Phase C: Team(left) → Services(right) during Services scroll
-        this.currentAnchor = 'services';
-        const servicesDuration = vh * 1.2;
-        const t = clamp01((scrollY - servicesTrigger) / servicesDuration);
-        const k = ease(t);
-        this.desiredScreenX = lerp(teamPt.x, servicesPt.x, k);
-        this.desiredScreenY = lerp(teamPt.y, servicesPt.y, k);
-        console.log('SERVICES PHASE: scrollY=', scrollY, 'desiredX=', this.desiredScreenX, 't=', t);
-    }
-
-    private getHeroTarget(): { x: number; y: number } {
-        const hero = this.heroSection?.nativeElement;
-        const vw = window.innerWidth || 1;
-        const vh = window.innerHeight || 1;
-        if (!hero) return { x: vw * 0.70, y: vh * 0.58 };
-        const r = hero.getBoundingClientRect();
-        const x = r.left + r.width * 0.70;
-        const y = r.top + r.height * 0.58;
-        return { x: Math.max(vw * 0.10, Math.min(vw * 0.90, x)), y: Math.max(vh * 0.18, Math.min(vh * 0.78, y)) };
-    }
-
-    private getSectionVerticalCenter(el: HTMLElement | null | undefined): number {
-        const vh = window.innerHeight || 1;
-        if (!el) return vh * 0.5;
-        const r = el.getBoundingClientRect();
-        const centerY = r.top + r.height * 0.5;
-        return Math.max(vh * 0.2, Math.min(vh * 0.8, centerY));
-    }
-
-    private getElementCenter(el?: HTMLElement | null): { x: number; y: number } {
-        if (!el) return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 };
-        const r = el.getBoundingClientRect();
-        return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
-    }
-
-    private getAbsTop(el?: HTMLElement | null): number {
-        if (!el) return 0;
-        const r = el.getBoundingClientRect();
-        return r.top + (window.scrollY || 0);
+        // Keep the hat centered after resize/orientation changes
+        this.setHatTargetForViewport(width, height);
     }
 
     private tick = (): void => {
@@ -365,6 +343,10 @@ goToSecurity(){
             // Convert screen pixel -> world position on z=0 plane
             const width = window.innerWidth || 1;
             const height = window.innerHeight || 1;
+
+            // Responsive scale (smaller on mobile)
+            const scale = width < 480 ? 0.42 : width < 768 ? 0.52 : 0.65;
+            this.hat.scale.setScalar(scale);
 
             const ndcX = (this.screenX / width) * 2 - 1;
             const ndcY = -((this.screenY / height) * 2 - 1);
@@ -393,104 +375,6 @@ goToSecurity(){
 
 
 
-
-
-
- data: TreeNode[] = [
-        {
-          expanded: true,
- 
-            
-            
-            children: [
-                {
-                    expanded: true,
-                    type: 'person',
-                    styleClass: 'my-node child',
-                    data: {
-                        image: 'https://primefaces.org/cdn/primeng/images/demo/avatar/stephenshaw.png',
-                        name: 'Ahmed Mostafa',
-                        title: 'executive',
-                    },
-                    children: [
-                        {
-                            //child of the first child
-                        },
-                        {
-                            //child of the first child
-                        },
-                    ],
-                },
-
-                { 
-                   expanded: true,
-            type: 'person',
-            styleClass: 'my-node child',
-            data: {
-                image: 'assets/images/pp.jpg',
-                name: 'Michael ',
-                title: 'executive',
-            },
-
-              children: [
-                        {
-                            //child of the second child
-                        },
-                        {
-                            //child of the second child
-                        },
-                    ],
-
-
-          },
-
-
-           { 
-                   expanded: true,
-            type: 'person',
-            styleClass: 'my-node child',
-            data: {
-                image: 'assets/images/pp.jpg',
-                name: 'Mohamed Essam',
-                title: 'executive',
-            },
-
-              children: [
-                        {
-                            //child of the third child
-                        },
-                        {
-                            //child of the third child
-                        },
-                    ],
-
-
-          },
-                {
-                    expanded: true,
-                    type: 'person',
-                    styleClass: 'my-node child',
-                    data: {
-                         image: 'https://primefaces.org/cdn/primeng/images/demo/avatar/annafali.png',
-                        name: 'Habiba',
-                        title: 'executive',
-                    },
-                    children: [
-                        {
-                          //child of the fourth child
-                        },
-                        {
-                         //second child of the fourth child
-                        },
-                    ],
-                },
-
-
-
-
-            ],
-        },
-    ];
 
 
 

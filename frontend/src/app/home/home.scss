@@ -45,7 +45,7 @@ html, body {
 }
 
 body::-webkit-scrollbar {
-  width: 0;  /* hides scrollbar to test */
+  width: initial;
   background: transparent;
 }
 
@@ -111,6 +111,23 @@ body::-webkit-scrollbar {
   margin-bottom: 24px;
 }
 
+.typewriter {
+  white-space: nowrap;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.6ch;
+  margin-left: 2px;
+  color: rgba(35, 245, 255, 0.95);
+  animation: cursorBlink 1s steps(1, end) infinite;
+}
+
+@keyframes cursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
 h2{
    font-size: clamp(24px, 4vw, 40px);
   color: rgba(35, 245, 255, 0.95);
@@ -132,7 +149,7 @@ font-size: clamp(18px, 3vw, 28px);
 
 .services {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 22px;
   padding: 16px 20px 40px;
   position: relative;
@@ -169,7 +186,8 @@ font-size: clamp(18px, 3vw, 28px);
 
 /* Make service cards visually larger without HTML changes */
 ::ng-deep .services .p-card {
-  width: min(34rem, 100%) !important;
+  width: 100% !important;
+  max-width: 34rem;
 }
 .services img {
   width : 100%;
@@ -209,34 +227,50 @@ font-size: clamp(18px, 3vw, 28px);
   transform: translateY(0);
 }
 
-/* Org chart nodes: bigger + interactive */
-::ng-deep .my-node-box {
-  min-width: 180px;
-  padding: 16px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+/* Team cards */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  padding: 14px 4px 4px;
 }
 
-::ng-deep .my-node-box:hover {
-  transform: translateY(-4px);
-  border-color: rgba(35, 245, 255, 0.35);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+.team-card {
+  width: 100%;
 }
 
-::ng-deep .my-node-box .avatar {
-  width: 112px;
-  height: 112px;
+.team-card-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px;
+}
+
+.team-avatar {
+  width: 124px;
+  height: 124px;
+  border-radius: 999px;
+  object-fit: cover;
+  margin-bottom: 10px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.team-name {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.team-title {
+  font-size: 0.9rem;
+  color: rgba(234, 251, 255, 0.82);
 }
 
 /* Accessibility: respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .hero-content,
   .p-card,
-  ::ng-deep .my-node-box {
+  .team-card {
     animation: none !important;
     transition: none !important;
   }
@@ -249,73 +283,27 @@ font-size: clamp(18px, 3vw, 28px);
   }
 }
 
-::ng-deep .my-node {
-  border-radius: 8px !important;
-  padding: 12px !important;
-  border: 1px solid #ddd !important;
-  text-align: center !important;
-  margin: 15px !important;
- 
+@media (max-width: 640px) {
+  .hero {
+    padding-left: 0;
+  }
+
+  .hero-content {
+    top: 18px;
+    left: 16px;
+    right: 16px;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(28px, 8vw, 44px);
+    line-height: 1.15;
+  }
+
+  .typewriter {
+    white-space: normal;
+  }
 }
 
-::ng-deep .parent {
-  padding: 6px !important;
-  min-width: 70px !important;
-  background: rgba(35, 245, 255, 0.18) !important;
-  border: 1px solid rgba(35, 245, 255, 0.20) !important;
 
-}
-
-
-::ng-deep .child {
-    background-color: #000000 !important; /* light purple */
-  color: #ffffff !important;
-
-}
-
-::ng-deep .childd{
- background-color: #cfa1ff !important; /* light purple */
-  color: #000000 !important;
-}
-
-::ng-deep .childdd{
-      background-color: #cfa1ff !important; /* light purple */
-  color: #000000 !important;
-}
-
-::ng-deep .my-node-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  
-  border-radius: 12px;
-  padding: 12px;
-  min-width: 140px;
-  text-align: center;
-  
-
-  
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-
-::ng-deep .my-node-box .avatar {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 8px;
-}
-
-::ng-deep .my-node-box .node-name {
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-::ng-deep .my-node-box .node-title { //ex: executive
-  font-size: 0.85rem;
-  color: #ffffff;
-}
 
 
